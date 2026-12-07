@@ -34,6 +34,24 @@ if defined?(ListsController)
       context "when rendering a movie card" do
         render_views
 
+        it "shows all associated genres and omits badges for movies without genres" do
+          list = List.create! valid_attributes
+          movie = Movie.create!(title: "Comedy movie", overview: "A comedy", poster_url: "https://example.com/comedy.jpg")
+          movie.genres.create!(name: "Drama")
+          movie.genres.create!(name: "Comedy")
+          other_movie = Movie.create!(title: "Other movie", overview: "Another movie", poster_url: "https://example.com/other.jpg")
+          list.bookmarks.create!(movie: movie, comment: "Very funny")
+          list.bookmarks.create!(movie: other_movie, comment: "Worth watching")
+
+          get :show, params: { id: list.to_param }
+
+          cards = Nokogiri::HTML(response.body).css(".movie-img").to_h do |image|
+            [image["alt"], image.parent.parent]
+          end
+          expect(cards.fetch(movie.title).css(".movie-genre-badge").map { |badge| badge.text.strip }).to eq(%w[Comedy Drama])
+          expect(cards.fetch(other_movie.title).css(".movie-genre-badge")).to be_empty
+        end
+
         it "shows a 100-character preview and provides the full overview for the tooltip" do
           list = List.create! valid_attributes
           overview = ('A "comedy" about friends & family. ' * 5).strip
