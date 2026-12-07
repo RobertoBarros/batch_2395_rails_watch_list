@@ -58,4 +58,12 @@ RSpec.describe "Bookmark", type: :model do
     bookmark = Bookmark.new(attributes)
     expect(bookmark).not_to be_valid
   end
+
+  it "allows a movie only once per list" do
+    Bookmark.create!(valid_attributes)
+
+    expect(Bookmark.new(valid_attributes)).not_to be_valid
+    expect(Bookmark.new(valid_attributes.merge(list: comedy_list))).to be_valid
+    expect(Bookmark.new(valid_attributes.merge(movie: wonder_woman))).to be_valid
+  end
 end
