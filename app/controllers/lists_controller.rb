@@ -6,6 +6,7 @@ class ListsController < ApplicationController
   end
 
   def show
+    @movies = @list.movies.includes(:genres).load
     @bookmark = Bookmark.new
     @review = Review.new(list: @list)
   end
