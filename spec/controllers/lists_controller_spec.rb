@@ -30,6 +30,25 @@ if defined?(ListsController)
         get :show, params: { id: list.to_param }
         expect(assigns(:list)).to eq(list)
       end
+
+      context "when rendering a movie card" do
+        render_views
+
+        it "shows a 100-character preview and provides the full overview for the tooltip" do
+          list = List.create! valid_attributes
+          overview = ('A "comedy" about friends & family. ' * 5).strip
+          movie = Movie.create!(title: "Comedy movie", overview: overview, poster_url: "https://example.com/poster.jpg")
+          list.bookmarks.create!(movie: movie, comment: "Very funny")
+
+          get :show, params: { id: list.to_param }
+
+          preview = Nokogiri::HTML(response.body).at_css('[data-controller="tooltip"]')
+          expect(preview).to be_present
+          expect(preview.text.strip).to eq("#{overview[0, 97]}...")
+          expect(preview["data-tooltip-title-value"]).to eq(overview)
+          expect(preview["data-bs-placement"]).to eq("bottom")
+        end
+      end
     end
 
     describe "GET new" do
